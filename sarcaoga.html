@@ -37,11 +37,23 @@
         <div class="profile">
 
             <img
-                src="./FB_IMG_1723691045312.jpg"
+                src="profile.jpg"
                 alt="Profile Picture"
             >
 
         </div>
+
+            <section id="quiz">
+
+        <div class="quiz">
+
+            <img
+                src="quiz 1 .jpg" 
+            >
+
+        </div>
+        
+
 
 
         <div class="intro">
@@ -69,50 +81,63 @@
 
     <!-- ================= QUIZ ================= -->
 
-    <section id="quiz">
+    <!-- ================= QUIZ ================= -->
 
-        <div class="content-page">
+<section id="quiz">
 
-            <h1 class="page-title">
-                QUIZ
-            </h1>
+    <div class="content-page">
 
-            <p class="page-description">
-                Upload your quiz pictures here.
+        <h1 class="page-title">
+            QUIZ
+        </h1>
+
+        <p class="page-description">
+            Upload your quiz pictures or files here.
+
+
+        </p>
+<div class="pdf-viewer">
+    <h3>Sarcaoga PDF File</h3>
+    <iframe 
+        src="Sarcaoga_lab1.pdf" 
+        width="1000" 
+        height="600px">
+    </iframe>
+</div>
+
+
+        <div class="upload-box">
+
+            <label
+                for="quizUpload"
+                class="upload-label"
+            >
+                + Upload Quiz File
+            </label>
+
+            <input
+                type="file"
+                id="quizUpload"
+                accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+                multiple
+            >
+
+            <p class="upload-text">
+                You can select one or multiple pictures or files (PDF, Word, etc.).
             </p>
-
-
-            <div class="upload-box">
-
-                <label
-                    for="quizUpload"
-                    class="upload-label"
-                >
-                    + Upload Quiz Picture
-                </label>
-
-                <input
-                    type="file"
-                    id="quizUpload"
-                    accept="image/*"
-                    multiple
-                >
-
-                <p class="upload-text">
-                    You can select one or multiple pictures.
-                </p>
-
-            </div>
-
-
-            <div
-                id="quizGallery"
-                class="gallery"
-            ></div>
 
         </div>
 
-    </section>
+
+        <div
+            id="quizGallery"
+            class="gallery"
+        ></div>
+
+    </div>
+
+</section>
+
 
 
     <!-- ================= LABORATORY ================= -->
@@ -224,6 +249,21 @@
         </div>
 
     </section>
+
+    <input
+type="file"
+id="quizUpload"
+accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+multiple
+>
+
+<label for="quizUpload" class="upload-label">
+    + Upload Quiz File
+</label>
+...
+<p class="upload-text">
+    You can select one or multiple pictures or files (PDF, Word, etc.).
+</p>
 
 
     <!-- ================= JAVASCRIPT ================= -->
