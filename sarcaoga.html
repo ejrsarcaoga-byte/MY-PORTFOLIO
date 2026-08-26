@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Portfolio</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- ================= HEADER ================= -->
+
+    <header>
+
+        <div class="logo">
+            MY PORTFOLIO
+        </div>
+
+        <nav>
+            <a href="#home">HOME</a>
+            <a href="#quiz">QUIZ</a>
+            <a href="#laboratory">LABORATORY</a>
+            <a href="#exam">EXAM</a>
+        </nav>
+
+    </header>
+
+
+    <!-- ================= HOME ================= -->
+
+    <section id="home">
+
+        <div class="profile">
+
+            <img
+                src="./FB_IMG_1723691045312.jpg"
+                alt="Profile Picture"
+            >
+
+        </div>
+
+
+        <div class="intro">
+
+            <h1>
+                Hi! It's Ellaine Joyce Sarcaoga.
+            </h1>
+
+            <h2>
+                BSIT-3B
+            </h2>
+
+            <p>
+                I'm Ellaine Joyce Sarcaoga, a BSIT-3B student.
+                I love playing online games and listening to music
+                during my free time. I enjoy exploring computers and
+                technology, and my goal is to improve my skills and
+                become successful in the future.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= QUIZ ================= -->
+
+    <section id="quiz">
+
+        <div class="content-page">
+
+            <h1 class="page-title">
+                QUIZ
+            </h1>
+
+            <p class="page-description">
+                Upload your quiz pictures here.
+            </p>
+
+
+            <div class="upload-box">
+
+                <label
+                    for="quizUpload"
+                    class="upload-label"
+                >
+                    + Upload Quiz Picture
+                </label>
+
+                <input
+                    type="file"
+                    id="quizUpload"
+                    accept="image/*"
+                    multiple
+                >
+
+                <p class="upload-text">
+                    You can select one or multiple pictures.
+                </p>
+
+            </div>
+
+
+            <div
+                id="quizGallery"
+                class="gallery"
+            ></div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= LABORATORY ================= -->
+
+    <section id="laboratory">
+
+        <div class="content-page">
+
+            <h1 class="page-title">
+                LABORATORY
+            </h1>
+
+            <p class="page-description">
+                Upload your laboratory activities and pictures here.
+            </p>
+
+
+            <div class="upload-box">
+
+                <label
+                    for="labUpload"
+                    class="upload-label"
+                >
+                    + Upload Laboratory Picture
+                </label>
+
+                <input
+                    type="file"
+                    id="labUpload"
+                    accept="image/*"
+                    multiple
+                >
+
+                <p class="upload-text">
+                    You can upload multiple laboratory pictures.
+                </p>
+
+            </div>
+
+
+            <div
+                id="labGallery"
+                class="gallery"
+            ></div>
+
+        </div>
+
+    </section>
+
+    <input
+    type="file"
+    id="quizUpload"
+    accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+    multiple
+>
+
+<label for="quizUpload" class="upload-label">
+    + Upload Quiz File
+</label>
+...
+<p class="upload-text">
+    You can select one or multiple pictures or files (PDF, Word, etc.).
+</p>
+
+
+    <!-- ================= EXAM ================= -->
+
+    <section id="exam">
+
+        <div class="content-page">
+
+            <h1 class="page-title">
+                EXAM
+            </h1>
+
+            <p class="page-description">
+                Upload your exam pictures here.
+            </p>
+
+
+            <div class="upload-box">
+
+                <label
+                    for="examUpload"
+                    class="upload-label"
+                >
+                    + Upload Exam Picture
+                </label>
+
+                <input
+                    type="file"
+                    id="examUpload"
+                    accept="image/*"
+                    multiple
+                >
+
+                <p class="upload-text">
+                    You can upload multiple exam pictures.
+                </p>
+
+            </div>
+
+
+            <div
+                id="examGallery"
+                class="gallery"
+            ></div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
