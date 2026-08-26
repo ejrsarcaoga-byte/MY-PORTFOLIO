@@ -1,0 +1,486 @@
+/* ================= GENERAL ================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+
+    font-family:
+        "Bookman Old Style",
+        Bookman,
+        Georgia,
+        serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #f2f2f2;
+    color: #222222;
+}
+
+
+/* ================= HEADER ================= */
+
+header {
+    width: 100%;
+    height: 90px;
+
+    padding: 0 5%;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    background: #ffffff;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    z-index: 1000;
+
+    box-shadow:
+        0 3px 15px rgba(0, 0, 0, 0.08);
+}
+
+
+/* ================= LOGO ================= */
+
+.logo {
+    color: #555555;
+
+    font-size: 28px;
+    font-weight: bold;
+
+    letter-spacing: 1px;
+}
+
+
+/* ================= NAVIGATION ================= */
+
+nav {
+    display: flex;
+    gap: 35px;
+}
+
+nav a {
+    color: #333333;
+
+    text-decoration: none;
+
+    font-size: 18px;
+    font-weight: bold;
+
+    transition: 0.3s;
+}
+
+nav a:hover {
+    color: #888888;
+}
+
+
+/* ================= SECTIONS ================= */
+
+section {
+    min-height: 100vh;
+
+    padding:
+        130px
+        8%
+        60px;
+}
+
+
+/* ================= HOME ================= */
+
+#home {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 70px;
+
+    background: #f2f2f2;
+}
+
+
+/* ================= PROFILE PICTURE ================= */
+
+.profile {
+    width: 350px;
+    height: 450px;
+
+    border-radius: 20px;
+
+    overflow: hidden;
+
+    flex-shrink: 0;
+
+    border: 7px solid #ffffff;
+
+    background: #dddddd;
+
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+.profile img {
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    display: block;
+}
+
+
+/* ================= INTRODUCTION ================= */
+
+.intro {
+    max-width: 650px;
+}
+
+.intro h1 {
+    font-size: 45px;
+
+    color: #222222;
+
+    margin-bottom: 20px;
+}
+
+.intro h2 {
+    font-size: 28px;
+
+    color: #666666;
+
+    margin-bottom: 25px;
+}
+
+.intro p {
+    font-size: 20px;
+
+    line-height: 1.7;
+
+    color: #555555;
+}
+
+
+/* ================= PAGE BACKGROUNDS ================= */
+
+#quiz {
+    background: #e9e9e9;
+}
+
+#laboratory {
+    background: #f2f2f2;
+}
+
+#exam {
+    background: #e9e9e9;
+}
+
+
+/* ================= CONTENT ================= */
+
+.content-page {
+    max-width: 1100px;
+
+    margin: auto;
+}
+
+.page-title {
+    text-align: center;
+
+    font-size: 45px;
+
+    color: #333333;
+
+    margin-bottom: 15px;
+}
+
+.page-description {
+    text-align: center;
+
+    color: #666666;
+
+    font-size: 18px;
+
+    margin-bottom: 35px;
+}
+
+
+/* ================= UPLOAD BOX ================= */
+
+.upload-box {
+    border: 2px dashed #b5b5b5;
+
+    border-radius: 15px;
+
+    padding: 35px;
+
+    text-align: center;
+
+    margin-bottom: 40px;
+
+    background: #ffffff;
+
+    box-shadow:
+        0 4px 15px rgba(0, 0, 0, 0.06);
+
+    transition: 0.3s;
+}
+
+.upload-box:hover {
+    border-color: #777777;
+}
+
+
+/* ================= HIDE FILE INPUT ================= */
+
+.upload-box input {
+    display: none;
+}
+
+
+/* ================= UPLOAD BUTTON ================= */
+
+.upload-label {
+    display: inline-block;
+
+    background: #666666;
+
+    color: #ffffff;
+
+    padding:
+        14px
+        25px;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-size: 17px;
+
+    font-weight: bold;
+
+    transition: 0.3s;
+}
+
+.upload-label:hover {
+    background: #444444;
+
+    transform: scale(1.03);
+}
+
+
+/* ================= UPLOAD TEXT ================= */
+
+.upload-text {
+    margin-top: 15px;
+
+    color: #888888;
+}
+
+
+/* ================= GALLERY ================= */
+
+.gallery {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 25px;
+}
+
+
+/* ================= CARD ================= */
+
+.card {
+    background: #ffffff;
+
+    border-radius: 12px;
+
+    padding: 15px;
+
+    box-shadow:
+        0 4px 15px rgba(0, 0, 0, 0.08);
+
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+
+/* ================= CARD IMAGE ================= */
+
+.card img {
+    width: 100%;
+    height: 220px;
+
+    object-fit: cover;
+
+    border-radius: 8px;
+
+    border: 1px solid #dddddd;
+
+    cursor: pointer;
+}
+
+
+/* ================= FILE NAME ================= */
+
+.card-name {
+    margin-top: 12px;
+
+    font-size: 17px;
+
+    color: #555555;
+
+    word-break: break-word;
+}
+
+
+/* ================= DELETE BUTTON ================= */
+
+.delete-btn {
+    margin-top: 12px;
+
+    width: 100%;
+
+    padding: 9px;
+
+    border: none;
+
+    border-radius: 6px;
+
+    background: #999999;
+
+    color: #ffffff;
+
+    cursor: pointer;
+
+    font-weight: bold;
+
+    transition: 0.3s;
+}
+
+.delete-btn:hover {
+    background: #555555;
+}
+
+
+/* ================= EMPTY ================= */
+
+.empty {
+    grid-column: 1 / -1;
+
+    text-align: center;
+
+    padding: 50px;
+
+    color: #888888;
+
+    background: #ffffff;
+
+    border: 1px solid #dddddd;
+
+    border-radius: 10px;
+}
+
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 900px) {
+
+    header {
+        height: auto;
+
+        padding: 20px;
+
+        flex-direction: column;
+
+        gap: 15px;
+    }
+
+
+    .logo {
+        font-size: 24px;
+    }
+
+
+    nav {
+        gap: 15px;
+
+        flex-wrap: wrap;
+
+        justify-content: center;
+    }
+
+
+    nav a {
+        font-size: 15px;
+    }
+
+
+    section {
+        padding-top: 150px;
+    }
+
+
+    /* HOME */
+
+    #home {
+        flex-direction: column;
+
+        text-align: center;
+
+        gap: 40px;
+    }
+
+
+    /* PROFILE */
+
+    .profile {
+        width: 280px;
+        height: 360px;
+    }
+
+
+    /* INTRO */
+
+    .intro h1 {
+        font-size: 34px;
+    }
+
+    .intro h2 {
+        font-size: 24px;
+    }
+
+    .intro p {
+        font-size: 17px;
+    }
+
+
+    /* PAGE TITLE */
+
+    .page-title {
+        font-size: 36px;
+    }
+
+
+    /* GALLERY */
+
+    .gallery {
+        grid-template-columns: 1fr;
+    }
+}
