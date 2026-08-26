@@ -1,6 +1,6 @@
 /* =====================================================
    UPLOAD SYSTEM
-   (now supports pictures AND other files, e.g. PDF/Word)
+   (supports pictures AND other files, e.g. PDF/Word/Excel)
 ===================================================== */
 
 function setupUpload(inputId, galleryId, storageKey) {
@@ -366,143 +366,406 @@ function setupUpload(inputId, galleryId, storageKey) {
 
 
 /* =====================================================
-   OPEN FILE
-   (images and PDFs preview inline; other file types
-   are opened as a download since browsers can't render
-   Word/Excel/PowerPoint files directly)
+   DYNAMIC LIBRARY LOADER
+   (only fetched from the CDN the moment a file that
+   actually needs it gets opened, e.g. a .docx or .xlsx)
 ===================================================== */
 
-function openFile(dataSource, fileName, fileType) {
+function loadScript(src) {
 
-    const isPreviewable =
-        fileType &&
-        (fileType.startsWith("image/") || fileType === "application/pdf");
+    return new Promise((resolve, reject) => {
+
+        const script = document.createElement("script");
+
+        script.src = src;
+
+        script.onload = () => resolve();
+
+        script.onerror = () => reject(new Error("Could not load " + src));
+
+        document.head.appendChild(script);
+
+    });
+}
+
+function ensureMammoth() {
+
+    if (window.mammoth) {
+        return Promise.resolve();
+    }
+
+    return loadScript(
+        "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
+    );
+}
+
+function ensureXLSX() {
+
+    if (window.XLSX) {
+        return Promise.resolve();
+    }
+
+    return loadScript(
+        "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+    );
+}
 
 
-    if (!isPreviewable) {
+/* =====================================================
+   DOWNLOAD FILE
+   (used as a fallback for file types that cannot be
+   previewed in the browser)
+===================================================== */
 
-        /* DOWNLOAD NON-PREVIEWABLE FILES */
+function downloadFile(dataSource, fileName) {
 
-        const link =
-            document.createElement("a");
+    const link =
+        document.createElement("a");
 
-        link.href = dataSource;
-        link.download = fileName;
+    link.href = dataSource;
+    link.download = fileName;
 
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+
+/* =====================================================
+   FILE VIEWER MODAL
+   (in-page preview na palaging bubukas — hindi ito
+   naaapektuhan ng pop-up blocker ng browser kagaya ng
+   dating window.open() na paraan. May "Exit" button sa
+   itaas, pwede ring i-click ang madilim na bahagi sa
+   labas ng box, o pindutin ang Escape key, para isara.)
+===================================================== */
+
+const fileModal = document.getElementById("fileModal");
+const modalBody = document.getElementById("modalBody");
+const modalFileName = document.getElementById("modalFileName");
+const modalExitBtn = document.getElementById("modalExitBtn");
+
+
+function openModal(fileName) {
+
+    modalFileName.textContent = fileName;
+
+    fileModal.classList.add("active");
+
+    document.body.style.overflow = "hidden";
+
+}
+
+function closeModal() {
+
+    fileModal.classList.remove("active");
+
+    document.body.style.overflow = "";
+
+    /* clear content so video/audio-like previews stop
+       and memory isn't held onto after closing */
+
+    modalBody.innerHTML = "";
+
+}
+
+
+/* EXIT BUTTON */
+
+modalExitBtn.addEventListener("click", closeModal);
+
+
+/* CLICK OUTSIDE THE BOX CLOSES IT */
+
+fileModal.addEventListener(
+    "click",
+    function (event) {
+
+        if (event.target === fileModal) {
+            closeModal();
+        }
+
+    }
+);
+
+
+/* ESCAPE KEY CLOSES IT */
+
+document.addEventListener(
+    "keydown",
+    function (event) {
+
+        if (event.key === "Escape" && fileModal.classList.contains("active")) {
+            closeModal();
+        }
+
+    }
+);
+
+
+/* =====================================================
+   SHOW A SIMPLE "COULD NOT PREVIEW" FALLBACK
+   INSIDE THE MODAL ITSELF (instead of alert + download,
+   so the Exit button is always available)
+===================================================== */
+
+function showFallback(message, dataSource, fileName) {
+
+    modalBody.innerHTML = "";
+
+    const wrap = document.createElement("div");
+    wrap.className = "modal-fallback";
+
+    const text = document.createElement("p");
+    text.textContent = message;
+
+    const button = document.createElement("button");
+    button.textContent = "Download instead";
+
+    button.addEventListener(
+        "click",
+        function () {
+            downloadFile(dataSource, fileName);
+        }
+    );
+
+    wrap.appendChild(text);
+    wrap.appendChild(button);
+
+    modalBody.appendChild(wrap);
+
+}
+
+
+/* =====================================================
+   OPEN FILE
+   (images, PDFs, Word docs, Excel files, and text files
+   preview inline inside the modal; other types get a
+   fallback with a download button, still inside the
+   modal so Exit always works)
+===================================================== */
+
+async function openFile(dataSource, fileName, fileType) {
+
+    const extension =
+        fileName.split(".").pop().toLowerCase();
+
+    const isImage =
+        fileType && fileType.startsWith("image/");
+
+    const isPDF =
+        fileType === "application/pdf";
+
+    const isDocx =
+        extension === "docx";
+
+    const isExcel =
+        extension === "xlsx" || extension === "xls";
+
+    const isTxt =
+        extension === "txt" || fileType === "text/plain";
+
+
+    /* OPEN THE MODAL RIGHT AWAY WITH A LOADING STATE,
+       THEN FILL IT IN ONCE THE PREVIEW IS READY */
+
+    openModal(fileName);
+
+    modalBody.innerHTML =
+        `<div class="modal-fallback">Loading preview…</div>`;
+
+
+    /* IMAGE */
+
+    if (isImage) {
+
+        modalBody.innerHTML = "";
+
+        const imageElement = document.createElement("img");
+        imageElement.src = dataSource;
+        imageElement.alt = fileName;
+
+        modalBody.appendChild(imageElement);
 
         return;
     }
 
 
-    const newWindow =
-        window.open();
+    /* PDF */
 
+    if (isPDF) {
 
-    if (!newWindow) {
+        modalBody.innerHTML = "";
 
-        alert(
-            "Please allow pop-ups to view the file."
-        );
+        const iframe = document.createElement("iframe");
+        iframe.src = dataSource;
+
+        modalBody.appendChild(iframe);
 
         return;
     }
 
 
-    if (fileType === "application/pdf") {
+    /* WORD (.docx) */
 
-        newWindow.document.write(`
+    if (isDocx) {
 
-            <!DOCTYPE html>
-            <html lang="en">
-            <head>
-                <meta charset="UTF-8">
-                <title>View File</title>
-                <style>
-                    body { margin: 0; }
-                    iframe { width: 100vw; height: 100vh; border: none; }
-                </style>
-            </head>
-            <body>
-                <iframe src="${dataSource}"></iframe>
-            </body>
-            </html>
+        try {
 
-        `);
+            await ensureMammoth();
 
-    } else {
+            const response = await fetch(dataSource);
+            const arrayBuffer = await response.arrayBuffer();
 
-        newWindow.document.write(`
+            const result = await mammoth.convertToHtml({ arrayBuffer });
 
-            <!DOCTYPE html>
+            modalBody.innerHTML =
+                `<div class="modal-doc">${result.value}</div>`;
 
-            <html lang="en">
+        } catch (error) {
 
-            <head>
+            console.error(error);
 
-                <meta charset="UTF-8">
+            showFallback(
+                "Could not preview \"" + fileName + "\" in the browser.",
+                dataSource,
+                fileName
+            );
 
-                <meta
-                    name="viewport"
-                    content="width=device-width, initial-scale=1.0"
-                >
+        }
 
-                <title>View Image</title>
-
-
-                <style>
-
-                    body {
-
-                        margin: 0;
-
-                        background: #222222;
-
-                        display: flex;
-
-                        justify-content: center;
-
-                        align-items: center;
-
-                        min-height: 100vh;
-
-                    }
-
-
-                    img {
-
-                        max-width: 95%;
-
-                        max-height: 95vh;
-
-                        object-fit: contain;
-
-                    }
-
-                </style>
-
-            </head>
-
-
-            <body>
-
-                <img
-                    src="${dataSource}"
-                    alt="Uploaded Image"
-                >
-
-            </body>
-
-            </html>
-
-        `);
-
+        return;
     }
 
 
-    newWindow.document.close();
+    /* EXCEL (.xlsx / .xls) */
+
+    if (isExcel) {
+
+        try {
+
+            await ensureXLSX();
+
+            const response = await fetch(dataSource);
+            const arrayBuffer = await response.arrayBuffer();
+
+            const workbook = XLSX.read(arrayBuffer, { type: "array" });
+
+            let tabsHtml = "";
+            let sheetsHtml = "";
+
+            workbook.SheetNames.forEach(function (sheetName, i) {
+
+                const sheetHtml =
+                    XLSX.utils.sheet_to_html(workbook.Sheets[sheetName]);
+
+                tabsHtml += `
+                    <button
+                        type="button"
+                        data-sheet-index="${i}"
+                    >${sheetName}</button>
+                `;
+
+                sheetsHtml += `
+                    <div class="modal-sheet-wrap" data-sheet-panel="${i}" style="display:${i === 0 ? "block" : "none"};">
+                        ${sheetHtml}
+                    </div>
+                `;
+
+            });
+
+            modalBody.innerHTML = `
+                <div style="width:100%;height:100%;overflow:auto;background:#ffffff;">
+                    <div class="modal-sheet-tabs">${tabsHtml}</div>
+                    ${sheetsHtml}
+                </div>
+            `;
+
+            /* WIRE UP TAB SWITCHING (no inline JS, so it works
+               regardless of how the page's script is loaded) */
+
+            modalBody
+                .querySelectorAll("[data-sheet-index]")
+                .forEach(function (button) {
+
+                    button.addEventListener("click", function () {
+
+                        const targetIndex = button.getAttribute("data-sheet-index");
+
+                        modalBody
+                            .querySelectorAll("[data-sheet-panel]")
+                            .forEach(function (panel) {
+
+                                panel.style.display =
+                                    panel.getAttribute("data-sheet-panel") === targetIndex
+                                        ? "block"
+                                        : "none";
+
+                            });
+
+                    });
+
+                });
+
+        } catch (error) {
+
+            console.error(error);
+
+            showFallback(
+                "Could not preview \"" + fileName + "\" in the browser.",
+                dataSource,
+                fileName
+            );
+
+        }
+
+        return;
+    }
+
+
+    /* PLAIN TEXT (.txt) */
+
+    if (isTxt) {
+
+        try {
+
+            const response = await fetch(dataSource);
+            const text = await response.text();
+
+            const escaped = text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+
+            modalBody.innerHTML =
+                `<pre class="modal-text">${escaped}</pre>`;
+
+        } catch (error) {
+
+            console.error(error);
+
+            showFallback(
+                "Could not preview \"" + fileName + "\" in the browser.",
+                dataSource,
+                fileName
+            );
+
+        }
+
+        return;
+    }
+
+
+    /* EVERYTHING ELSE (old .doc/.ppt, .pptx, unknown types)
+       — no reliable in-browser preview, so offer a download
+       button instead, still inside the modal */
+
+    showFallback(
+        "Preview isn't available yet for \"" + fileName + "\".",
+        dataSource,
+        fileName
+    );
+
 }
 
 
