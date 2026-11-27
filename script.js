@@ -1,802 +1,271 @@
-/* =====================================================
-   UPLOAD SYSTEM
-   (supports pictures AND other files, e.g. PDF/Word/Excel)
-===================================================== */
-
-function setupUpload(inputId, galleryId, storageKey) {
-
-    const input = document.getElementById(inputId);
-    const gallery = document.getElementById(galleryId);
-
-    let files_ =
-        JSON.parse(localStorage.getItem(storageKey)) || [];
-
-
-    /* =====================================================
-       SAVE (separated so we can catch storage errors
-       without blocking the file from being shown)
-    ===================================================== */
-
-    function saveFiles() {
-
-        try {
-
-            localStorage.setItem(
-                storageKey,
-                JSON.stringify(files_)
-            );
-
-            return true;
-
-        } catch (error) {
-
-            console.error("Storage error:", error);
-
-            alert(
-                "Your file is shown below, but the browser's " +
-                "storage is full, so this one could not be saved " +
-                "permanently. It will disappear if you reload the page. " +
-                "Try deleting some old items first."
-            );
-
-            return false;
-        }
-    }
-
-
-    /* =====================================================
-       FILE ICON HELPER
-       (picks a simple label to show for non-image files)
-    ===================================================== */
-
-    function getFileIcon(fileName) {
-
-        const extension =
-            fileName.split(".").pop().toLowerCase();
-
-        const icons = {
-            pdf: "📄",
-            doc: "📝",
-            docx: "📝",
-            ppt: "📊",
-            pptx: "📊",
-            xls: "📈",
-            xlsx: "📈",
-            txt: "📃"
-        };
-
-        return icons[extension] || "📁";
-    }
-
-
-    /* =====================================================
-       DISPLAY FILES
-    ===================================================== */
-
-    function displayImages() {
-
-        gallery.innerHTML = "";
-
-
-        /* NO FILE */
-
-        if (files_.length === 0) {
-
-            gallery.innerHTML = `
-                <div class="empty">
-                    No pictures or files uploaded yet.
-                </div>
-            `;
-
-            return;
-        }
-
-
-        /* DISPLAY EACH FILE */
-
-        files_.forEach((file, index) => {
-
-            /* CARD */
-
-            const card =
-                document.createElement("div");
-
-            card.className = "card";
-
-
-            const isImage =
-                file.type && file.type.startsWith("image/");
-
-
-            if (isImage) {
-
-                /* IMAGE PREVIEW */
-
-                const imageElement =
-                    document.createElement("img");
-
-                imageElement.src = file.data;
-
-                imageElement.alt = file.name;
-
-                imageElement.addEventListener(
-                    "click",
-                    function () {
-
-                        openFile(file.data, file.name, file.type);
-
-                    }
-                );
-
-                card.appendChild(imageElement);
-
-            } else {
-
-                /* NON-IMAGE FILE PREVIEW */
-
-                const fileBox =
-                    document.createElement("div");
-
-                fileBox.className = "file-box";
-
-                fileBox.textContent = getFileIcon(file.name);
-
-                fileBox.addEventListener(
-                    "click",
-                    function () {
-
-                        openFile(file.data, file.name, file.type);
-
-                    }
-                );
-
-                card.appendChild(fileBox);
-
-            }
-
-
-            /* FILE NAME */
-
-            const name =
-                document.createElement("div");
-
-            name.className = "card-name";
-
-            name.textContent = file.name;
-
-
-            /* DELETE BUTTON */
-
-            const button =
-                document.createElement("button");
-
-            button.className = "delete-btn";
-
-            button.textContent = "Delete";
-
-
-            button.addEventListener(
-                "click",
-                function () {
-
-                    const confirmDelete =
-                        confirm("Are you sure you want to delete this item?");
-
-                    if (!confirmDelete) {
-                        return;
-                    }
-
-                    /* Remove from the in-memory array and re-render
-                       instead of reloading the whole page */
-
-                    files_.splice(index, 1);
-
-                    saveFiles();
-
-                    displayImages();
-
-                }
-            );
-
-
-            /* ADD TO CARD */
-
-            card.appendChild(name);
-
-            card.appendChild(button);
-
-
-            /* ADD CARD TO GALLERY */
-
-            gallery.appendChild(card);
-
-        });
-
-    }
-
-
-    /* =====================================================
-       COMPRESS IMAGE
-       (shrinks + re-encodes as JPEG so photos from a phone
-       camera, which can be several MB each, don't blow past
-       localStorage's ~5-10MB limit and fail to save)
-    ===================================================== */
-
-    function compressImage(file, maxWidth, quality) {
-
-        return new Promise((resolve, reject) => {
-
-            const reader = new FileReader();
-
-            reader.onload = function (event) {
-
-                const img = new Image();
-
-                img.onload = function () {
-
-                    let width = img.width;
-                    let height = img.height;
-
-                    if (width > maxWidth) {
-                        height = Math.round(height * (maxWidth / width));
-                        width = maxWidth;
-                    }
-
-                    const canvas = document.createElement("canvas");
-                    canvas.width = width;
-                    canvas.height = height;
-
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(img, 0, 0, width, height);
-
-                    resolve(canvas.toDataURL("image/jpeg", quality));
-                };
-
-                img.onerror = function () {
-                    reject(new Error("Could not load image for compression."));
-                };
-
-                img.src = event.target.result;
-            };
-
-            reader.onerror = function () {
-                reject(new Error("Could not read file."));
-            };
-
-            reader.readAsDataURL(file);
-        });
-    }
-
-
-    /* =====================================================
-       READ NON-IMAGE FILE
-       (no compression possible for PDFs/Word/etc.,
-       just read it as-is)
-    ===================================================== */
-
-    function readFileAsDataURL(file) {
-
-        return new Promise((resolve, reject) => {
-
-            const reader = new FileReader();
-
-            reader.onload = function (event) {
-                resolve(event.target.result);
-            };
-
-            reader.onerror = function () {
-                reject(new Error("Could not read file."));
-            };
-
-            reader.readAsDataURL(file);
-        });
-    }
-
-
-    /* =====================================================
-       UPLOAD
-    ===================================================== */
-
-    input.addEventListener(
-        "change",
-        function () {
-
-            const selectedFiles =
-                Array.from(this.files);
-
-
-            selectedFiles.forEach(file => {
-
-                const isImage =
-                    file.type.startsWith("image/");
-
-                /* IMAGES GET COMPRESSED, OTHER FILES ARE READ AS-IS */
-
-                const processFile =
-                    isImage
-                        ? compressImage(file, 1280, 0.7)
-                        : readFileAsDataURL(file);
-
-
-                processFile
-                    .then(function (data) {
-
-                        files_.push({
-                            name: file.name,
-                            type: file.type,
-                            data: data
-                        });
-
-                        /* DISPLAY FIRST so the item always
-                           shows up, even if saving fails below */
-
-                        displayImages();
-
-                        /* THEN try to save it for next time */
-
-                        saveFiles();
-
-                    })
-                    .catch(function (error) {
-
-                        console.error(error);
-
-                        alert(
-                            "Could not process \"" + file.name + "\". Please try again."
-                        );
-
-                    });
-
-            });
-
-
-            /* RESET INPUT */
-
-            input.value = "";
-
-        }
-    );
-
-
-    /* INITIAL DISPLAY */
-
-    displayImages();
-
+// Ellaine Joyce Sarcaoga – Portfolio | Vanilla JS
+const ACCESS_KEY = "297922ca-a66d-4a2b-8263-68954270eecd"; // Web3Forms public key (from original project)
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+/* 1. Dark / light mode */
+const themeBtn = $("theme");
+const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+function paintThemeBtn() {
+  themeBtn.textContent = isDark() ? "Light" : "Dark";
+  themeBtn.setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+}
+if (store.get("theme")) root.dataset.theme = store.get("theme");
+themeBtn.addEventListener("click", () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  store.set("theme", root.dataset.theme);
+  paintThemeBtn();
+});
+paintThemeBtn();
+
+/* 2. Typing effect */
+const roles = ["BSIT Student", "Figma Designer", "Future Networking"];
+const typed = $("typed");
+let ri = 0, ci = 0, deleting = false;
+function type() {
+  const word = roles[ri];
+  typed.textContent = word.slice(0, ci);
+  if (!deleting && ci === word.length) { deleting = true; return setTimeout(type, 1500); }
+  if (deleting && ci === 0) { deleting = false; ri = (ri + 1) % roles.length; }
+  ci += deleting ? -1 : 1;
+  setTimeout(type, deleting ? 40 : 90);
+}
+still ? (typed.textContent = roles[0]) : type();
+
+/* 3. Mobile navigation */
+const nav = $("nav"), burger = $("burger");
+function setMenu(open) {
+  nav.classList.toggle("open", open);
+  burger.setAttribute("aria-expanded", open);
+  burger.textContent = open ? "Close" : "Menu";
+  burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+burger.addEventListener("click", () => setMenu(!nav.classList.contains("open")));
+nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+document.addEventListener("click", e => {
+  if (nav.classList.contains("open") && !nav.contains(e.target) && !burger.contains(e.target)) setMenu(false);
+});
+
+/* 4. Smooth scrolling is handled in CSS (scroll-behavior, disabled for reduced motion) */
+
+/* 5. Scroll reveal */
+const reveals = document.querySelectorAll(".reveal");
+if (still || !("IntersectionObserver" in window)) reveals.forEach(el => el.classList.add("in"));
+else {
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }), { threshold: 0.12 });
+  reveals.forEach(el => io.observe(el));
 }
 
+/* 6 + 9. Back-to-top, progress bar, active nav indicator */
+const links = [...nav.querySelectorAll("a")];
+const sections = links.map(a => document.querySelector(a.getAttribute("href")));
+const totop = $("totop"), progress = $("progress");
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  progress.style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
+  totop.classList.toggle("show", scrollY > 500);
+  let cur = 0;
+  sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= innerHeight * 0.35) cur = i; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = sections.length - 1;
+  links.forEach((a, i) => { a.classList.toggle("on", i === cur); i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
+}
+addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", onScroll);
+onScroll();
+totop.addEventListener("click", () => scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }));
 
-/* =====================================================
-   DYNAMIC LIBRARY LOADER
-   (only fetched from the CDN the moment a file that
-   actually needs it gets opened, e.g. a .docx or .xlsx)
-===================================================== */
+/* 7. Gallery lightbox */
+const viewer = $("viewer"), vImg = $("v-img"), vCap = $("v-cap");
+const shots = [...document.querySelectorAll(".shot")];
+let cur = 0;
+function showShot(i) {
+  cur = (i + shots.length) % shots.length;
+  const img = shots[cur].querySelector("img");
+  vImg.src = img.currentSrc || img.src;
+  vImg.alt = img.alt;
+  vCap.textContent = shots[cur].dataset.caption;
+}
+shots.forEach((b, i) => b.addEventListener("click", () => { showShot(i); viewer.showModal(); }));
+$("v-prev").addEventListener("click", () => showShot(cur - 1));
+$("v-next").addEventListener("click", () => showShot(cur + 1));
+$("v-close").addEventListener("click", () => viewer.close());
+viewer.addEventListener("click", e => { if (e.target === viewer) viewer.close(); });
+viewer.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") showShot(cur - 1);
+  if (e.key === "ArrowRight") showShot(cur + 1);
+});
+let startX = 0;
+vImg.addEventListener("touchstart", e => { startX = e.changedTouches[0].clientX; }, { passive: true });
+vImg.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - startX;
+  if (Math.abs(dx) > 50) showShot(cur + (dx < 0 ? 1 : -1));
+}, { passive: true });
 
-function loadScript(src) {
+/* 8. Contact form: validation + real submission via Web3Forms */
+const form = $("form"), msg = $("msg"), count = $("count"), field = form.elements;
+const say = (t, cls = "") => { msg.textContent = t; msg.className = cls; };
+const valid = f => f.value.trim() !== "" && f.validity.valid;
+["name", "email", "message"].forEach(k => {
+  const f = field[k];
+  const check = () => f.setAttribute("aria-invalid", String(!valid(f)));
+  f.addEventListener("blur", check);
+  f.addEventListener("input", () => { if (f.getAttribute("aria-invalid") === "true") check(); });
+});
+field.message.addEventListener("input", () => { count.textContent = field.message.value.length + " / 500"; });
 
-    return new Promise((resolve, reject) => {
-
-        const script = document.createElement("script");
-
-        script.src = src;
-
-        script.onload = () => resolve();
-
-        script.onerror = () => reject(new Error("Could not load " + src));
-
-        document.head.appendChild(script);
-
+let lastSent = 0;
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const bad = ["name", "email", "message"].filter(k => !valid(field[k]));
+  ["name", "email", "message"].forEach(k => field[k].setAttribute("aria-invalid", String(bad.includes(k))));
+  if (bad.length) { field[bad[0]].focus(); return say("Please enter your name, a valid email, and a message.", "err"); }
+  if (Date.now() - lastSent < 30000) return say("Please wait a moment before sending another message.", "err");
+  const btn = form.querySelector("button[type=submit]");
+  btn.disabled = true; btn.textContent = "Sending…"; say("Sending…");
+  try {
+    const res = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        access_key: ACCESS_KEY, subject: "New message from your portfolio", from_name: "Portfolio contact form",
+        name: field.name.value.trim(), email: field.email.value.trim(), message: field.message.value.trim(),
+        botcheck: field.botcheck.checked
+      })
     });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Submission failed");
+    say("Message sent! Thank you.", "ok");   // shown only after the service confirms
+    lastSent = Date.now();
+    form.reset(); count.textContent = "0 / 500";
+  } catch (err) {
+    say("Couldn't send your message: " + (err.message || "network error") + ". Please try again.", "err");
+  } finally {
+    btn.disabled = false; btn.textContent = "Send message";
+  }
+});
+
+/* 10. Dynamic footer year */
+$("yr").textContent = new Date().getFullYear();
+
+/* =====================================================================
+   NEW FEATURES (added): 11) Digital clock  12) Theme color switcher  13) Welcome popup
+   ===================================================================== */
+
+/* 11. Digital clock: updates every second */
+const clockTime = $("clock-time"), clockH = $("c-h"), clockM = $("c-m"), clockS = $("c-s");
+const clockAmPm = $("c-ap"), clockDay = $("c-day"), clockDate = $("c-date");
+const pad2 = n => String(n).padStart(2, "0");
+function tickClock() {
+  const now = new Date();
+  const h = now.getHours();
+  clockH.textContent = pad2(h % 12 || 12);
+  clockM.textContent = pad2(now.getMinutes());
+  clockS.textContent = pad2(now.getSeconds());
+  clockAmPm.textContent = h < 12 ? "AM" : "PM";
+  clockTime.setAttribute("datetime", pad2(h) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds()));
+  clockDay.textContent = now.toLocaleDateString("en-US", { weekday: "long" });
+  clockDate.textContent = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  setTimeout(tickClock, 1000 - now.getMilliseconds() + 15); // stay in sync with the real second
 }
+tickClock();
 
-function ensureMammoth() {
-
-    if (window.mammoth) {
-        return Promise.resolve();
-    }
-
-    return loadScript(
-        "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"
-    );
+/* 12. Theme color switcher (accent colors, saved in localStorage) */
+const accentBtn = $("accent-btn"), palette = $("palette"), accentName = $("accent-name");
+const swatches = [...palette.querySelectorAll(".sw")];
+const metaTheme = document.querySelector('meta[name="theme-color"]');
+let fadeTimer;
+function applyAccent(name, animate) {
+  if (!swatches.some(s => s.dataset.accent === name)) name = "violet";
+  if (animate && !still) {                       // smooth color transition
+    root.classList.add("accent-fade");
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => root.classList.remove("accent-fade"), 700);
+  }
+  if (name === "violet") root.removeAttribute("data-accent"); // violet = your original colors
+  else root.setAttribute("data-accent", name);
+  swatches.forEach(s => {
+    const on = s.dataset.accent === name;
+    s.setAttribute("aria-pressed", String(on));
+    if (on) accentName.textContent = s.getAttribute("aria-label");
+  });
+  if (metaTheme) metaTheme.content = getComputedStyle(root).getPropertyValue("--ac1-l").trim() || "#5B3BD6";
 }
-
-function ensureXLSX() {
-
-    if (window.XLSX) {
-        return Promise.resolve();
-    }
-
-    return loadScript(
-        "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
-    );
+function setPalette(open) {
+  palette.classList.toggle("open", open);
+  accentBtn.setAttribute("aria-expanded", String(open));
 }
+swatches.forEach(s => s.addEventListener("click", () => {
+  applyAccent(s.dataset.accent, true);
+  store.set("accent", s.dataset.accent);
+}));
+accentBtn.addEventListener("click", () => setPalette(!palette.classList.contains("open")));
+document.addEventListener("click", e => {
+  if (palette.classList.contains("open") && !palette.contains(e.target) && !accentBtn.contains(e.target)) setPalette(false);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && palette.classList.contains("open")) { setPalette(false); accentBtn.focus(); }
+});
+applyAccent(store.get("accent") || "violet", false);
 
+/* 13. Welcome popup: fades in/out, shown on every page load or refresh */
+const welcome = $("welcome");
+const fadeMs = still ? 0 : 400;      // must match the CSS transition time
 
-/* =====================================================
-   DOWNLOAD FILE
-   (used as a fallback for file types that cannot be
-   previewed in the browser)
-===================================================== */
-
-function downloadFile(dataSource, fileName) {
-
-    const link =
-        document.createElement("a");
-
-    link.href = dataSource;
-    link.download = fileName;
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+/* Random welcome messages: edit, add or remove entries here (keep at least 2 so they can vary) */
+const welcomeMessages = [
+  { title: "Hello, there!",          text: "Thanks for stopping by my little corner of the web." },
+  { title: "Hey, welcome!",          text: "Grab a seat and take a look at what I've been building." },
+  { title: "Glad you're here!",      text: "I'm Ellaine, a BSIT student who loves clean designs and solid networks." },
+  { title: "Welcome aboard!",        text: "Come explore my projects, my skills, and the places I dream of visiting." },
+  { title: "Hi, friend!",            text: "There's a bit of design, code, and wanderlust waiting inside." },
+  { title: "Good to see you!",       text: "Let me show you what I've learned on my BSIT journey so far." },
+  { title: "Welcome to my space!",   text: "Figma frames, VLANs, and a few dream destinations await you." },
+  { title: "Hey there, explorer!",   text: "Ready to see what I've been working on in design and networking?" },
+  { title: "Nice to meet you!",      text: "I'm Ellaine, and I'm so happy you dropped by." },
+  { title: "Hello, and welcome!",    text: "Every great project starts with curiosity. See what you find here!" },
+  { title: "Welcome, visitor!",      text: "Take your time, click around, and make yourself at home." },
+  { title: "Hi, I'm Ellaine!",       text: "Designing, networking, and learning something new every day." }
+];
+/* To avoid repeating the last message after a refresh, its number is kept in window.name
+   (it is not localStorage/sessionStorage and it never blocks the popup from showing). */
+const MSG_TAG = "welcomeMsg:";
+function pickWelcomeMessage() {
+  let last = -1;
+  try { if (window.name.indexOf(MSG_TAG) === 0) last = parseInt(window.name.slice(MSG_TAG.length), 10); } catch (e) {}
+  let i;
+  do { i = Math.floor(Math.random() * welcomeMessages.length); }
+  while (welcomeMessages.length > 1 && i === last);
+  try { if (window.name === "" || window.name.indexOf(MSG_TAG) === 0) window.name = MSG_TAG + i; } catch (e) {}
+  return welcomeMessages[i];
 }
-
-
-/* =====================================================
-   FILE VIEWER MODAL
-   (in-page preview na palaging bubukas — hindi ito
-   naaapektuhan ng pop-up blocker ng browser kagaya ng
-   dating window.open() na paraan. May "Exit" button sa
-   itaas, pwede ring i-click ang madilim na bahagi sa
-   labas ng box, o pindutin ang Escape key, para isara.)
-===================================================== */
-
-const fileModal = document.getElementById("fileModal");
-const modalBody = document.getElementById("modalBody");
-const modalFileName = document.getElementById("modalFileName");
-const modalExitBtn = document.getElementById("modalExitBtn");
-
-
-function openModal(fileName) {
-
-    modalFileName.textContent = fileName;
-
-    fileModal.classList.add("active");
-
-    document.body.style.overflow = "hidden";
-
+function showWelcomeMessage() {
+  const m = pickWelcomeMessage();
+  $("w-title").textContent = m.title;
+  $("w-text").textContent = m.text;
 }
-
-function closeModal() {
-
-    fileModal.classList.remove("active");
-
-    document.body.style.overflow = "";
-
-    /* clear content so video/audio-like previews stop
-       and memory isn't held onto after closing */
-
-    modalBody.innerHTML = "";
-
+let welcomeClosing = false;
+function openWelcome() {
+  if (typeof welcome.showModal !== "function") return;
+  showWelcomeMessage();                 // random message on every load
+  welcome.showModal();
+  requestAnimationFrame(() => requestAnimationFrame(() => welcome.classList.add("show"))); // fade in
 }
-
-
-/* EXIT BUTTON */
-
-modalExitBtn.addEventListener("click", closeModal);
-
-
-/* CLICK OUTSIDE THE BOX CLOSES IT */
-
-fileModal.addEventListener(
-    "click",
-    function (event) {
-
-        if (event.target === fileModal) {
-            closeModal();
-        }
-
-    }
-);
-
-
-/* ESCAPE KEY CLOSES IT */
-
-document.addEventListener(
-    "keydown",
-    function (event) {
-
-        if (event.key === "Escape" && fileModal.classList.contains("active")) {
-            closeModal();
-        }
-
-    }
-);
-
-
-/* =====================================================
-   SHOW A SIMPLE "COULD NOT PREVIEW" FALLBACK
-   INSIDE THE MODAL ITSELF (instead of alert + download,
-   so the Exit button is always available)
-===================================================== */
-
-function showFallback(message, dataSource, fileName) {
-
-    modalBody.innerHTML = "";
-
-    const wrap = document.createElement("div");
-    wrap.className = "modal-fallback";
-
-    const text = document.createElement("p");
-    text.textContent = message;
-
-    const button = document.createElement("button");
-    button.textContent = "Download instead";
-
-    button.addEventListener(
-        "click",
-        function () {
-            downloadFile(dataSource, fileName);
-        }
-    );
-
-    wrap.appendChild(text);
-    wrap.appendChild(button);
-
-    modalBody.appendChild(wrap);
-
+function closeWelcome() {
+  if (!welcome.open || welcomeClosing) return;
+  welcomeClosing = true;
+  welcome.classList.remove("show");                                                        // fade out
+  setTimeout(() => { welcome.close(); welcomeClosing = false; }, fadeMs);
 }
-
-
-/* =====================================================
-   OPEN FILE
-   (images, PDFs, Word docs, Excel files, and text files
-   preview inline inside the modal; other types get a
-   fallback with a download button, still inside the
-   modal so Exit always works)
-===================================================== */
-
-async function openFile(dataSource, fileName, fileType) {
-
-    const extension =
-        fileName.split(".").pop().toLowerCase();
-
-    const isImage =
-        fileType && fileType.startsWith("image/");
-
-    const isPDF =
-        fileType === "application/pdf";
-
-    const isDocx =
-        extension === "docx";
-
-    const isExcel =
-        extension === "xlsx" || extension === "xls";
-
-    const isTxt =
-        extension === "txt" || fileType === "text/plain";
-
-
-    /* OPEN THE MODAL RIGHT AWAY WITH A LOADING STATE,
-       THEN FILL IT IN ONCE THE PREVIEW IS READY */
-
-    openModal(fileName);
-
-    modalBody.innerHTML =
-        `<div class="modal-fallback">Loading preview…</div>`;
-
-
-    /* IMAGE */
-
-    if (isImage) {
-
-        modalBody.innerHTML = "";
-
-        const imageElement = document.createElement("img");
-        imageElement.src = dataSource;
-        imageElement.alt = fileName;
-
-        modalBody.appendChild(imageElement);
-
-        return;
-    }
-
-
-    /* PDF */
-
-    if (isPDF) {
-
-        modalBody.innerHTML = "";
-
-        const iframe = document.createElement("iframe");
-        iframe.src = dataSource;
-
-        modalBody.appendChild(iframe);
-
-        return;
-    }
-
-
-    /* WORD (.docx) */
-
-    if (isDocx) {
-
-        try {
-
-            await ensureMammoth();
-
-            const response = await fetch(dataSource);
-            const arrayBuffer = await response.arrayBuffer();
-
-            const result = await mammoth.convertToHtml({ arrayBuffer });
-
-            modalBody.innerHTML =
-                `<div class="modal-doc">${result.value}</div>`;
-
-        } catch (error) {
-
-            console.error(error);
-
-            showFallback(
-                "Could not preview \"" + fileName + "\" in the browser.",
-                dataSource,
-                fileName
-            );
-
-        }
-
-        return;
-    }
-
-
-    /* EXCEL (.xlsx / .xls) */
-
-    if (isExcel) {
-
-        try {
-
-            await ensureXLSX();
-
-            const response = await fetch(dataSource);
-            const arrayBuffer = await response.arrayBuffer();
-
-            const workbook = XLSX.read(arrayBuffer, { type: "array" });
-
-            let tabsHtml = "";
-            let sheetsHtml = "";
-
-            workbook.SheetNames.forEach(function (sheetName, i) {
-
-                const sheetHtml =
-                    XLSX.utils.sheet_to_html(workbook.Sheets[sheetName]);
-
-                tabsHtml += `
-                    <button
-                        type="button"
-                        data-sheet-index="${i}"
-                    >${sheetName}</button>
-                `;
-
-                sheetsHtml += `
-                    <div class="modal-sheet-wrap" data-sheet-panel="${i}" style="display:${i === 0 ? "block" : "none"};">
-                        ${sheetHtml}
-                    </div>
-                `;
-
-            });
-
-            modalBody.innerHTML = `
-                <div style="width:100%;height:100%;overflow:auto;background:#ffffff;">
-                    <div class="modal-sheet-tabs">${tabsHtml}</div>
-                    ${sheetsHtml}
-                </div>
-            `;
-
-            /* WIRE UP TAB SWITCHING (no inline JS, so it works
-               regardless of how the page's script is loaded) */
-
-            modalBody
-                .querySelectorAll("[data-sheet-index]")
-                .forEach(function (button) {
-
-                    button.addEventListener("click", function () {
-
-                        const targetIndex = button.getAttribute("data-sheet-index");
-
-                        modalBody
-                            .querySelectorAll("[data-sheet-panel]")
-                            .forEach(function (panel) {
-
-                                panel.style.display =
-                                    panel.getAttribute("data-sheet-panel") === targetIndex
-                                        ? "block"
-                                        : "none";
-
-                            });
-
-                    });
-
-                });
-
-        } catch (error) {
-
-            console.error(error);
-
-            showFallback(
-                "Could not preview \"" + fileName + "\" in the browser.",
-                dataSource,
-                fileName
-            );
-
-        }
-
-        return;
-    }
-
-
-    /* PLAIN TEXT (.txt) */
-
-    if (isTxt) {
-
-        try {
-
-            const response = await fetch(dataSource);
-            const text = await response.text();
-
-            const escaped = text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            modalBody.innerHTML =
-                `<pre class="modal-text">${escaped}</pre>`;
-
-        } catch (error) {
-
-            console.error(error);
-
-            showFallback(
-                "Could not preview \"" + fileName + "\" in the browser.",
-                dataSource,
-                fileName
-            );
-
-        }
-
-        return;
-    }
-
-
-    /* EVERYTHING ELSE (old .doc/.ppt, .pptx, unknown types)
-       — no reliable in-browser preview, so offer a download
-       button instead, still inside the modal */
-
-    showFallback(
-        "Preview isn't available yet for \"" + fileName + "\".",
-        dataSource,
-        fileName
-    );
-
-}
-
-
-/* =====================================================
-   QUIZ
-===================================================== */
-
-setupUpload(
-    "quizUpload",
-    "quizGallery",
-    "quizImages"
-);
-
-
-/* =====================================================
-   LABORATORY
-===================================================== */
-
-setupUpload(
-    "labUpload",
-    "labGallery",
-    "labImages"
-);
-
-
-/* =====================================================
-   EXAM
-===================================================== */
-
-setupUpload(
-    "examUpload",
-    "examGallery",
-    "examImages"
-);
+$("w-go").addEventListener("click", closeWelcome);
+$("w-close").addEventListener("click", closeWelcome);
+welcome.addEventListener("click", e => { if (e.target === welcome) closeWelcome(); });      // click outside
+welcome.addEventListener("cancel", e => { e.preventDefault(); closeWelcome(); });           // Esc key
+setTimeout(openWelcome, still ? 0 : 500);   // always open on load
