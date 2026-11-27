@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellaine Joyce Sarcaoga – BSIT Student Portfolio</title>
+<meta name="description" content="Portfolio of Ellaine Joyce Sarcaoga, 3rd year BSIT student at Philippine Christian University.">
+<meta name="theme-color" content="#5B3BD6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Applies the saved accent color before the page paints (avoids a color flash). Full logic lives in script.js -->
+<script>try{var a=localStorage.getItem("accent");if(a&&a!=="violet")document.documentElement.setAttribute("data-accent",a)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#home" aria-label="Ellaine Joyce Sarcaoga, home">EJS<i>.</i></a>
+    <nav id="nav" aria-label="Main">
+      <a href="#home">Home</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#travel">Travel</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="tools">
+      <button class="pill accent-btn" id="accent-btn" type="button" aria-label="Choose accent color" aria-expanded="false" aria-controls="palette"><span class="dot" aria-hidden="true"></span></button>
+      <div class="palette" id="palette" role="group" aria-label="Accent color">
+        <p class="p-title">Accent color</p>
+        <div class="p-row">
+          <button type="button" class="sw" data-accent="violet" aria-label="Violet" aria-pressed="true" title="Violet"></button>
+          <button type="button" class="sw" data-accent="ocean" aria-label="Ocean" aria-pressed="false" title="Ocean"></button>
+          <button type="button" class="sw" data-accent="emerald" aria-label="Emerald" aria-pressed="false" title="Emerald"></button>
+          <button type="button" class="sw" data-accent="rose" aria-label="Rose" aria-pressed="false" title="Rose"></button>
+          <button type="button" class="sw" data-accent="sunset" aria-label="Sunset" aria-pressed="false" title="Sunset"></button>
+        </div>
+        <p class="p-name" id="accent-name" aria-live="polite">Violet</p>
+      </div>
+      <button class="pill" id="theme" type="button" aria-label="Toggle dark mode">Dark</button>
+      <button class="pill burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">Menu</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section id="home" class="hero"><div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">Portfolio · 3rd Year BSIT</p>
+      <h1>Ellaine Joyce <span class="grad">Sarcaoga</span></h1>
+      <p class="role">I'm a <span id="typed" aria-live="off"></span><i class="caret" aria-hidden="true"></i></p>
+      <p class="lead">I'm a 3rd year BSIT student at Philippine Christian University. I enjoy designing in Figma, learning how networks work, and building small websites that look good and work well.</p>
+      <div class="btns"><a class="btn" href="#projects">Explore My Work</a><a class="btn ghost" href="#contact">Contact Me</a></div>
+      <div class="clock" role="group" aria-label="Current local time and date">
+        <p class="clock-label"><span class="live" aria-hidden="true"></span>Local time</p>
+        <time class="clock-time" id="clock-time" datetime="00:00:00"><span id="c-h">00</span><b class="sep">:</b><span id="c-m">00</span><b class="sep">:</b><span class="sec" id="c-s">00</span><span class="ampm" id="c-ap">AM</span></time>
+        <p class="clock-date"><b id="c-day">Today</b>, <span id="c-date"></span></p>
+      </div>
+    </div>
+    <div class="portrait">
+      <div class="frame"><img src="images/me.jpg" alt="Portrait of Ellaine Joyce Sarcaoga" width="957" height="960" fetchpriority="high"></div>
+      <span class="chip c1">Figma</span><span class="chip c2">VLAN</span><span class="chip c3">GitHub</span>
+    </div>
+  </div></section>
+
+  <section id="about"><div class="wrap">
+    <p class="eyebrow">About</p><h2>About me</h2>
+    <div class="grid three">
+      <article class="card reveal"><h3>Education</h3><p>Bachelor of Science in Information Technology at Philippine Christian University (PCU). I'm now in my 3rd year.</p></article>
+      <article class="card reveal"><h3>Hobbies &amp; interests</h3><p>Playing games, listening to music, playing badminton, and watching shows.</p></article>
+      <article class="card reveal"><h3>Goals</h3><p>I want to work in IT, building reliable systems and growing my skills in network configuration.</p></article>
+    </div>
+    <dl class="facts reveal">
+      <div><dt>Name</dt><dd>Ellaine Joyce Sarcaoga</dd></div>
+      <div><dt>School</dt><dd>Philippine Christian University (PCU)</dd></div>
+      <div><dt>Course</dt><dd>BSIT</dd></div>
+      <div><dt>Year level</dt><dd>3rd Year</dd></div>
+    </dl>
+  </div></section>
+
+  <section id="skills"><div class="wrap">
+    <p class="eyebrow">Skills</p><h2>Skills &amp; tools</h2>
+    <div class="grid two">
+      <div class="card reveal"><h3>Design &amp; Web Development</h3>
+        <ul class="skills"><li>Figma</li><li>HTML</li><li>CSS</li><li>JavaScript</li><li>GitHub</li></ul></div>
+      <div class="card reveal"><h3>Networking</h3>
+        <ul class="skills"><li>VLAN Configuration</li><li>Network Configuration</li></ul></div>
+    </div>
+  </div></section>
+
+  <section id="projects"><div class="wrap">
+    <p class="eyebrow">Work</p><h2>Projects</h2>
+    <div class="grid two">
+      <article class="card project reveal">
+        <div class="thumb net" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <h3>VLAN Configuration</h3>
+        <p>Configured VLANs on network devices to separate and organize network traffic.</p>
+        <ul class="tags"><li>Networking</li><li>VLAN</li></ul>
+      </article>
+      <article class="card project reveal">
+        <div class="thumb" aria-hidden="true"><code>&lt;/&gt;</code></div>
+        <h3>Personal Portfolio Website</h3>
+        <p>Personal portfolio website built with HTML, CSS, and JavaScript.</p>
+        <ul class="tags"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+        <a class="view" href="https://github.com/ejrsarcaoga-byte" target="_blank" rel="noopener">See my GitHub →</a>
+      </article>
+    </div>
+  </div></section>
+
+  <section id="travel"><div class="wrap">
+    <p class="eyebrow">Travel</p><h2>Places I want to visit</h2>
+    <ul class="gallery">
+      <li><button type="button" class="shot" data-caption="Japan"><img src="images/japan.jpg" alt="Japan" width="736" height="552" loading="lazy"><span>Japan</span></button></li>
+      <li><button type="button" class="shot" data-caption="Palawan, Philippines"><img src="images/palawan.jpg" alt="Palawan, Philippines" width="1400" height="934" loading="lazy"><span>Palawan</span></button></li>
+      <li><button type="button" class="shot" data-caption="Switzerland"><img src="images/switzerland.webp" alt="Switzerland" loading="lazy"><span>Switzerland</span></button></li>
+      <li><button type="button" class="shot" data-caption="Thailand"><img src="images/thailand.jpg" alt="Thailand" width="1200" height="900" loading="lazy"><span>Thailand</span></button></li>
+      <li><button type="button" class="shot" data-caption="France"><img src="images/france.jpg" alt="France" width="626" height="417" loading="lazy"><span>France</span></button></li>
+      <li><button type="button" class="shot" data-caption="Vietnam"><img src="images/vietnam.jpg" alt="Vietnam" width="1200" height="800" loading="lazy"><span>Vietnam</span></button></li>
+    </ul>
+    <dialog id="viewer" aria-label="Destination photo viewer">
+      <button type="button" class="vbtn" id="v-close" aria-label="Close">×</button>
+      <button type="button" class="vbtn nav" id="v-prev" aria-label="Previous photo">‹</button>
+      <button type="button" class="vbtn nav" id="v-next" aria-label="Next photo">›</button>
+      <img id="v-img" alt="">
+      <p id="v-cap"></p>
+    </dialog>
+  </div></section>
+
+  <section id="contact"><div class="wrap contact-grid">
+    <div>
+      <p class="eyebrow">Contact</p><h2>Connect with me</h2>
+      <ul class="socials">
+        <li><a class="card" href="https://www.facebook.com/share/19x1X3UfLX/" target="_blank" rel="noopener"><span class="si"><img src="images/fb.png" alt="" width="52" height="52" loading="lazy"></span><b>Facebook</b><small>Ellaine Joyce Sarcaoga</small></a></li>
+        <li><a class="card" href="https://github.com/ejrsarcaoga-byte" target="_blank" rel="noopener"><span class="si"><img src="images/github.webp" alt="" width="52" height="52" loading="lazy"></span><b>GitHub</b><small>ejrsarcaoga-byte</small></a></li>
+        <li><a class="card" href="https://instagram.com/lays_khai" target="_blank" rel="noopener"><span class="si"><img src="images/ig.webp" alt="" width="52" height="52" loading="lazy"></span><b>Instagram</b><small>lays_khai</small></a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="eyebrow">Say hello</p><h2>Send a message</h2>
+      <form id="form" class="card" novalidate>
+        <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" hidden>
+        <label>Name<input name="name" autocomplete="name" required></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Message<textarea name="message" maxlength="500" placeholder="Write your message here…" required></textarea><span class="count" id="count">0 / 500</span></label>
+        <button class="btn" type="submit">Send message</button>
+        <p id="msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap foot"><p>© <span id="yr"></span> Laine · BSIT, PCU</p><a href="#home"></a></div></footer>
+<button class="totop" id="totop" type="button" aria-label="Back to top">↑</button>
+
+<dialog id="welcome" aria-labelledby="w-title" aria-describedby="w-text">
+  <button type="button" class="wclose" id="w-close" aria-label="Close welcome message">×</button>
+  <div class="w-top" aria-hidden="true">
+    <span class="w-mark">EJS<i>.</i></span>
+    <span class="w-icon"><svg class="smile" viewBox="0 0 48 48" width="34" height="34" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs>
+      <circle cx="24" cy="24" r="19" stroke="url(#wg)" stroke-width="4"/>
+      <circle cx="17.5" cy="20" r="2.4" fill="url(#wg)" stroke="none"/><circle cx="30.5" cy="20" r="2.4" fill="url(#wg)" stroke="none"/>
+      <path d="M15 29c2.4 4.2 6 6 9 6s6.6-1.8 9-6" stroke="url(#wg)" stroke-width="4"/>
+    </svg></span>
+  </div>
+  <div class="w-body">
+    <p class="eyebrow">Welcome to my portfolio</p>
+    <h2 id="w-title">Hi there, nice to meet you!</h2>
+    <p id="w-text">I'm Ellaine Joyce Sarcaoga, a 3rd year BSIT student at Philippine Christian University. I enjoy designing in Figma, learning how networks work, and building small websites. Feel free to look around!</p>
+    <button type="button" class="btn" id="w-go" autofocus>Let's Explore</button>
+    <p class="w-tip">Tip: pick your favorite accent color with the palette button in the top bar.</p>
+  </div>
+</dialog>
+
+<script src="script.js"></script>
+</body>
+</html>
