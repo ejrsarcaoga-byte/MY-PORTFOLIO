@@ -8,6 +8,109 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 
+/* 0. Loading screen: "Laine" written in different languages, one country at a time.
+   Language + progress bar follow real loading (hero image + fonts + window load),
+   paced so every language is seen (min 4.8s). Failsafes: 6s forces completion, 9s removes the loader. */
+const loader = $("loader");
+let loaderGone = false;
+function hideLoader() {                       // safe to call many times
+  if (loaderGone || !loader) return;
+  loaderGone = true;
+  root.classList.remove("loading");           // page scrolls again, hero animations start
+  loader.setAttribute("aria-busy", "false");
+  loader.classList.add("done");               // shutter reveal (see CSS)
+  setTimeout(() => loader.remove(), still ? 0 : 1400);
+  setTimeout(typeName, still ? 0 : 600);      // name types out right after the loader
+}
+let nameStarted = false;
+function typeName() {                         // "Ellaine Joyce Sarcaoga" types in after every loading screen
+  if (nameStarted) return;
+  nameStarted = true;
+  const A = "Ellaine Joyce ", B = "Sarcaoga", total = A.length + B.length;
+  const a = $("nm-a"), b = $("nm-b"), caret = document.querySelector(".nm-caret");
+  if (still) { a.textContent = A; b.textContent = B; caret.classList.add("off"); return startRole(); }
+  let n = 0;
+  (function step() {
+    n++;
+    a.textContent = A.slice(0, Math.min(n, A.length));
+    b.textContent = B.slice(0, Math.max(0, n - A.length));
+    if (n < total) return setTimeout(step, 85);
+    setTimeout(() => caret.classList.add("off"), 1200);
+    startRole();                              // then the role line starts typing
+  })();
+}
+(function runLoader() {
+  if (!loader) return;
+  const LANGS = [
+    { country: "Philippines",  text: "Laine", lang: "fil" },
+    { country: "South Korea",  text: "레인",   lang: "ko" },
+    { country: "Japan",        text: "レイン", lang: "ja" },
+    { country: "China",        text: "莱恩",   lang: "zh" },
+    { country: "Thailand",     text: "Laine", lang: "th" },
+    { country: "Russia",       text: "Лейн",  lang: "ru" },
+    { country: "Greece",       text: "Λέιν",  lang: "el" },
+    { country: "Saudi Arabia", text: "لاين",  lang: "ar", dir: "rtl" }
+  ];
+  const card = $("ld-card"), name = $("ld-name"), country = $("ld-country");
+  const status = $("ld-sr");
+  const N = LANGS.length;
+
+  let idx = -1;
+  function render(i) {
+    const l = LANGS[i];
+    name.textContent = l.text; name.lang = l.lang; name.dir = l.dir || "ltr";
+    country.textContent = l.country;
+  }
+  function go(i) {                            // fade out -> swap -> fade in
+    if (i === idx) return;
+    const first = idx === -1; idx = i;
+    if (still || first) return render(i);
+    card.classList.add("out");
+    setTimeout(() => { render(i); card.classList.remove("out"); }, 300);
+  }
+
+  const MIN_MS = 4800, HOLD_MS = 900;
+  const eager = [...document.images].filter(i => i.loading !== "lazy" && !i.complete);
+  const tasks = eager.length + 2;             // eager images + fonts + window load
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  let doneTasks = 0, forced = false, shown = 0, last = 0, complete = false;
+  const t0 = performance.now();
+  const step = () => { doneTasks++; if (still) tick(performance.now()); };
+  eager.forEach(i => { i.addEventListener("load", step, { once: true }); i.addEventListener("error", step, { once: true }); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(step, step);
+  document.readyState === "complete" ? step() : addEventListener("load", step, { once: true });
+
+  function paint() {
+    loader.style.setProperty("--p", (shown / 100).toFixed(3));      // glow behind the card
+    go(Math.min(N - 1, Math.floor(shown / 100 * N)));
+  }
+  function finish() {
+    complete = true;
+    loader.classList.add("complete");
+    status.textContent = "Ready";
+    setTimeout(hideLoader, still ? 200 : HOLD_MS);
+  }
+  function tick(now) {
+    if (loaderGone || complete) return;
+    const dt = Math.min(now - (last || now), 64); last = now;
+    const finished = forced || doneTasks >= tasks;
+    const timeP = clamp((now - t0) / MIN_MS * 100, 0, 100);         // cinematic pace
+    const realP = doneTasks / tasks * 100;                          // real loading
+    let goal = finished ? timeP : Math.min(timeP, Math.max(realP * 0.9, timeP * 0.8));
+    if (still) goal = finished ? 100 : realP * 0.9;
+    shown = still ? goal : shown + (goal - shown) * (1 - Math.exp(-dt / 140)) + (goal > shown ? dt * 0.008 : 0);
+    if (shown > goal) shown = goal;
+    if (finished && goal >= 100 && shown > 99) shown = 100;
+    paint();
+    if (shown >= 100) return finish();
+    if (!still) requestAnimationFrame(tick);
+  }
+  render(0); idx = 0;
+  setTimeout(() => { forced = true; if (still) tick(performance.now()); }, 6000);
+  still ? tick(performance.now()) : requestAnimationFrame(tick);
+})();
+setTimeout(hideLoader, 9000);                 // hard failsafe
+
 /* 1. Dark / light mode */
 const themeBtn = $("theme");
 const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -35,7 +138,7 @@ function type() {
   ci += deleting ? -1 : 1;
   setTimeout(type, deleting ? 40 : 90);
 }
-still ? (typed.textContent = roles[0]) : type();
+function startRole() { still ? (typed.textContent = roles[0]) : type(); }
 
 /* 3. Mobile navigation */
 const nav = $("nav"), burger = $("burger");
@@ -154,118 +257,3 @@ form.addEventListener("submit", async e => {
 
 /* 10. Dynamic footer year */
 $("yr").textContent = new Date().getFullYear();
-
-/* =====================================================================
-   NEW FEATURES (added): 11) Digital clock  12) Theme color switcher  13) Welcome popup
-   ===================================================================== */
-
-/* 11. Digital clock: updates every second */
-const clockTime = $("clock-time"), clockH = $("c-h"), clockM = $("c-m"), clockS = $("c-s");
-const clockAmPm = $("c-ap"), clockDay = $("c-day"), clockDate = $("c-date");
-const pad2 = n => String(n).padStart(2, "0");
-function tickClock() {
-  const now = new Date();
-  const h = now.getHours();
-  clockH.textContent = pad2(h % 12 || 12);
-  clockM.textContent = pad2(now.getMinutes());
-  clockS.textContent = pad2(now.getSeconds());
-  clockAmPm.textContent = h < 12 ? "AM" : "PM";
-  clockTime.setAttribute("datetime", pad2(h) + ":" + pad2(now.getMinutes()) + ":" + pad2(now.getSeconds()));
-  clockDay.textContent = now.toLocaleDateString("en-US", { weekday: "long" });
-  clockDate.textContent = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  setTimeout(tickClock, 1000 - now.getMilliseconds() + 15); // stay in sync with the real second
-}
-tickClock();
-
-/* 12. Theme color switcher (accent colors, saved in localStorage) */
-const accentBtn = $("accent-btn"), palette = $("palette"), accentName = $("accent-name");
-const swatches = [...palette.querySelectorAll(".sw")];
-const metaTheme = document.querySelector('meta[name="theme-color"]');
-let fadeTimer;
-function applyAccent(name, animate) {
-  if (!swatches.some(s => s.dataset.accent === name)) name = "violet";
-  if (animate && !still) {                       // smooth color transition
-    root.classList.add("accent-fade");
-    clearTimeout(fadeTimer);
-    fadeTimer = setTimeout(() => root.classList.remove("accent-fade"), 700);
-  }
-  if (name === "violet") root.removeAttribute("data-accent"); // violet = your original colors
-  else root.setAttribute("data-accent", name);
-  swatches.forEach(s => {
-    const on = s.dataset.accent === name;
-    s.setAttribute("aria-pressed", String(on));
-    if (on) accentName.textContent = s.getAttribute("aria-label");
-  });
-  if (metaTheme) metaTheme.content = getComputedStyle(root).getPropertyValue("--ac1-l").trim() || "#5B3BD6";
-}
-function setPalette(open) {
-  palette.classList.toggle("open", open);
-  accentBtn.setAttribute("aria-expanded", String(open));
-}
-swatches.forEach(s => s.addEventListener("click", () => {
-  applyAccent(s.dataset.accent, true);
-  store.set("accent", s.dataset.accent);
-}));
-accentBtn.addEventListener("click", () => setPalette(!palette.classList.contains("open")));
-document.addEventListener("click", e => {
-  if (palette.classList.contains("open") && !palette.contains(e.target) && !accentBtn.contains(e.target)) setPalette(false);
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && palette.classList.contains("open")) { setPalette(false); accentBtn.focus(); }
-});
-applyAccent(store.get("accent") || "violet", false);
-
-/* 13. Welcome popup: fades in/out, shown on every page load or refresh */
-const welcome = $("welcome");
-const fadeMs = still ? 0 : 400;      // must match the CSS transition time
-
-/* Random welcome messages: edit, add or remove entries here (keep at least 2 so they can vary) */
-const welcomeMessages = [
-  { title: "Hello, there!",          text: "Thanks for stopping by my little corner of the web." },
-  { title: "Hey, welcome!",          text: "Grab a seat and take a look at what I've been building." },
-  { title: "Glad you're here!",      text: "I'm Ellaine, a BSIT student who loves clean designs and solid networks." },
-  { title: "Welcome aboard!",        text: "Come explore my projects, my skills, and the places I dream of visiting." },
-  { title: "Hi, friend!",            text: "There's a bit of design, code, and wanderlust waiting inside." },
-  { title: "Good to see you!",       text: "Let me show you what I've learned on my BSIT journey so far." },
-  { title: "Welcome to my space!",   text: "Figma frames, VLANs, and a few dream destinations await you." },
-  { title: "Hey there, explorer!",   text: "Ready to see what I've been working on in design and networking?" },
-  { title: "Nice to meet you!",      text: "I'm Ellaine, and I'm so happy you dropped by." },
-  { title: "Hello, and welcome!",    text: "Every great project starts with curiosity. See what you find here!" },
-  { title: "Welcome, visitor!",      text: "Take your time, click around, and make yourself at home." },
-  { title: "Hi, I'm Ellaine!",       text: "Designing, networking, and learning something new every day." }
-];
-/* To avoid repeating the last message after a refresh, its number is kept in window.name
-   (it is not localStorage/sessionStorage and it never blocks the popup from showing). */
-const MSG_TAG = "welcomeMsg:";
-function pickWelcomeMessage() {
-  let last = -1;
-  try { if (window.name.indexOf(MSG_TAG) === 0) last = parseInt(window.name.slice(MSG_TAG.length), 10); } catch (e) {}
-  let i;
-  do { i = Math.floor(Math.random() * welcomeMessages.length); }
-  while (welcomeMessages.length > 1 && i === last);
-  try { if (window.name === "" || window.name.indexOf(MSG_TAG) === 0) window.name = MSG_TAG + i; } catch (e) {}
-  return welcomeMessages[i];
-}
-function showWelcomeMessage() {
-  const m = pickWelcomeMessage();
-  $("w-title").textContent = m.title;
-  $("w-text").textContent = m.text;
-}
-let welcomeClosing = false;
-function openWelcome() {
-  if (typeof welcome.showModal !== "function") return;
-  showWelcomeMessage();                 // random message on every load
-  welcome.showModal();
-  requestAnimationFrame(() => requestAnimationFrame(() => welcome.classList.add("show"))); // fade in
-}
-function closeWelcome() {
-  if (!welcome.open || welcomeClosing) return;
-  welcomeClosing = true;
-  welcome.classList.remove("show");                                                        // fade out
-  setTimeout(() => { welcome.close(); welcomeClosing = false; }, fadeMs);
-}
-$("w-go").addEventListener("click", closeWelcome);
-$("w-close").addEventListener("click", closeWelcome);
-welcome.addEventListener("click", e => { if (e.target === welcome) closeWelcome(); });      // click outside
-welcome.addEventListener("cancel", e => { e.preventDefault(); closeWelcome(); });           // Esc key
-setTimeout(openWelcome, still ? 0 : 500);   // always open on load
