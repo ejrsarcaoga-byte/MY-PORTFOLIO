@@ -131,7 +131,6 @@ footer{padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-s
 /* ===== Polish ===== */
 h2::after{content:"";display:block;width:56px;height:4px;border-radius:4px;margin-top:14px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 #skills,#travel{background:color-mix(in srgb,var(--bg2) 45%,transparent)}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(var(--line) 1.5px,transparent 1.5px) 0 0/28px 28px;-webkit-mask:linear-gradient(#000,transparent 85%);mask:linear-gradient(#000,transparent 85%)}
 .facts{margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;background:var(--solid);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .facts div{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:baseline;padding:20px 26px;border-bottom:1px solid var(--line)}
 .facts div:nth-child(odd){border-right:1px solid var(--line)}
@@ -148,6 +147,12 @@ h2::after{content:"";display:block;width:56px;height:4px;border-radius:4px;margi
 @media (prefers-color-scheme:light){:root:not([data-theme]) .loader{--ld-bg:color-mix(in srgb,var(--accent) 7%,#fff);--ld-vig:color-mix(in srgb,var(--accent) 16%,transparent);--ld-scan:.1}}
 .loader.done{clip-path:inset(50% 0 50% 0);visibility:hidden;pointer-events:none}   /* shutter closes to a line, revealing the portfolio */
 @keyframes ldFallback{to{clip-path:inset(50% 0 50% 0);visibility:hidden;pointer-events:none}} /* no-JS safety net */
+/* older phone browsers without color-mix(): keep the loader visible */
+@supports not (color:color-mix(in srgb,red,blue)){
+  .loader{--ld-bg:#0E0F12}
+  :root[data-theme="light"] .loader{--ld-bg:#F4F5F7}
+  .ld-aura{background:radial-gradient(ellipse at center,rgba(150,160,180,.3),transparent 62%)}
+}
 html.loading{overflow:hidden}
 html.loading .hero-text>*,html.loading .portrait{animation-play-state:paused}
 .ld-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -193,16 +198,6 @@ html.loading .hero-text>*,html.loading .portrait{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 
 
-/* =====================================================================
-   FEATURE: Animated background (drifting glow blobs + floating connected particles)
-   ===================================================================== */
-.b1{animation:bgDrift1 22s ease-in-out infinite alternate}
-.b2{animation:bgDrift2 26s ease-in-out infinite alternate}
-@keyframes bgDrift1{to{transform:translate3d(-14vw,18vh,0) scale(1.15)}}
-@keyframes bgDrift2{to{transform:translate3d(16vw,-20vh,0) scale(1.2)}}
-.bg-net{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-
-
 /* ===== Name typing (starts after the loading screen) ===== */
 .hero h1{position:relative}
 .nm-ghost{visibility:hidden}
@@ -237,6 +232,4 @@ html.loading .hero-text>*,html.loading .portrait{animation-play-state:paused}
 .card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s cubic-bezier(.2,.8,.2,1),opacity .7s}
 .card:hover{box-shadow:var(--card-hi),var(--card-shadow-up)}
 form.card:hover{box-shadow:var(--card-hi),var(--card-shadow)}
-.card:active{transform:translateY(-2px)}
-.shot{box-shadow:var(--card-shadow);border-color:var(--card-edge)}
-.shot:hover{box-shadow:var(--card-shadow-up)}
+.card:active{transform:tran
