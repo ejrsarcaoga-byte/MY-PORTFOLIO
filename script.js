@@ -8,15 +8,23 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 
+/* Always start at the top, even after a refresh */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+scrollTo({ top: 0, behavior: "instant" });
+addEventListener("pageshow", () => scrollTo({ top: 0, behavior: "instant" }));
+addEventListener("beforeunload", () => scrollTo({ top: 0, behavior: "instant" }));
+
 /* 0. Loading screen: "Laine" written in different languages, one country at a time.
    Language + progress bar follow real loading (hero image + fonts + window load),
-   paced so every language is seen (min 4.8s). Failsafes: 6s forces completion, 9s removes the loader. */
+   paced so every language is seen (min 4.8s, also when the phone has "reduce motion" / battery saver on). Failsafes: 6s forces completion, 9s removes the loader. */
 const loader = $("loader");
 let loaderGone = false;
 function hideLoader() {                       // safe to call many times
   if (loaderGone || !loader) return;
   loaderGone = true;
   root.classList.remove("loading");           // page scrolls again, hero animations start
+  scrollTo({ top: 0, behavior: "instant" });  // stay at the top when the loader finishes
   loader.setAttribute("aria-busy", "false");
   loader.classList.add("done");               // shutter reveal (see CSS)
   setTimeout(() => loader.remove(), still ? 0 : 1400);
@@ -75,7 +83,7 @@ function typeName() {                         // "Ellaine Joyce Sarcaoga" types 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   let doneTasks = 0, forced = false, shown = 0, last = 0, complete = false;
   const t0 = performance.now();
-  const step = () => { doneTasks++; if (still) tick(performance.now()); };
+  const step = () => { doneTasks++; };
   eager.forEach(i => { i.addEventListener("load", step, { once: true }); i.addEventListener("error", step, { once: true }); });
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(step, step);
   document.readyState === "complete" ? step() : addEventListener("load", step, { once: true });
@@ -88,7 +96,7 @@ function typeName() {                         // "Ellaine Joyce Sarcaoga" types 
     complete = true;
     loader.classList.add("complete");
     status.textContent = "Ready";
-    setTimeout(hideLoader, still ? 200 : HOLD_MS);
+    setTimeout(hideLoader, HOLD_MS);
   }
   function tick(now) {
     if (loaderGone || complete) return;
@@ -97,17 +105,16 @@ function typeName() {                         // "Ellaine Joyce Sarcaoga" types 
     const timeP = clamp((now - t0) / MIN_MS * 100, 0, 100);         // cinematic pace
     const realP = doneTasks / tasks * 100;                          // real loading
     let goal = finished ? timeP : Math.min(timeP, Math.max(realP * 0.9, timeP * 0.8));
-    if (still) goal = finished ? 100 : realP * 0.9;
-    shown = still ? goal : shown + (goal - shown) * (1 - Math.exp(-dt / 140)) + (goal > shown ? dt * 0.008 : 0);
+    shown = shown + (goal - shown) * (1 - Math.exp(-dt / 140)) + (goal > shown ? dt * 0.008 : 0);
     if (shown > goal) shown = goal;
     if (finished && goal >= 100 && shown > 99) shown = 100;
     paint();
     if (shown >= 100) return finish();
-    if (!still) requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
   render(0); idx = 0;
-  setTimeout(() => { forced = true; if (still) tick(performance.now()); }, 6000);
-  still ? tick(performance.now()) : requestAnimationFrame(tick);
+  setTimeout(() => { forced = true; }, 6000);
+  requestAnimationFrame(tick);
 })();
 setTimeout(hideLoader, 9000);                 // hard failsafe
 
